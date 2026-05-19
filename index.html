@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="id" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MPI - K3 dan APD</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet">
+  <style>
+* { font-family: 'Nunito', sans-serif; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes slideIn { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes bounceIn { 0% { opacity:0; transform: scale(0.3); } 50% { transform: scale(1.05); } 100% { opacity:1; transform: scale(1); } }
+@keyframes confetti { 0% { transform: translateY(0) rotate(0deg); opacity:1; } 100% { transform: translateY(400px) rotate(720deg); opacity:0; } }
+.animate-fadeInUp { animation: fadeInUp 0.6s ease forwards; }
+.animate-pulse-slow { animation: pulse 2s infinite; }
+.animate-slideIn { animation: slideIn 0.4s ease forwards; }
+.animate-bounceIn { animation: bounceIn 0.5s ease forwards; }
+.screen { display: none; height: 100%; overflow-y: auto; }
+.screen.active { display: flex; flex-direction: column; }
+.btn-hover { transition: transform 0.2s, box-shadow 0.2s; }
+.btn-hover:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.15); }
+.btn-hover:active { transform: translateY(0); }
+.tab-btn.active { background: #1e40af; color: white; }
+.drag-word { cursor: grab; user-select: none; }
+.drag-word.dragging { opacity: 0.5; }
+.drop-zone { min-height: 36px; border: 2px dashed #93c5fd; border-radius: 8px; transition: background 0.2s; }
+.drop-zone.over { background: #dbeafe; border-color: #1e40af; }
+.mark-word { cursor: pointer; padding: 2px 4px; border-radius: 4px; transition: background 0.2s; }
+.mark-word.selected { background: #fbbf24; color: #1e3a5f; }
+.mark-word.correct { background: #34d399; color: white; }
+.mark-word.incorrect { background: #f87171; color: white; }
+.confetti-piece { position: fixed; width: 10px; height: 10px; animation: confetti 1.5s ease forwards; pointer-events: none; z-index: 9999; }
+.progress-bar { transition: width 0.5s ease; }
+input[type="text"] { -webkit-user-select: text; user-select: text; }
+</style>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body class="h-full" style="background-image: url('https://i.imgur.com/vAOxiE1.jpeg'); background-size: cover; background-attachment: fixed; background-position: center; background-repeat: no-repeat;">
+  <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(135deg, rgba(30,58,138,0.88), rgba(37,99,235,0.88)); z-index: -1;"></div><!-- SPLASH SCREEN -->
+  <div id="splash" class="screen active items-center justify-center text-center p-6">
+   <div class="animate-fadeInUp">
+    <div class="text-6xl mb-4">
+     🛡️
+    </div>
+    <h1 id="splashTitle" class="text-3xl md:text-5xl font-black text-white mb-3 leading-tight">Media Pembelajaran<br>
+      Interaktif</h1>
+    <p class="text-blue-200 text-lg mb-2">Teknik Pengecoran Manual - Kelas XI</p>
+    <h2 class="text-xl md:text-2xl font-bold text-yellow-300 mb-8">Penggunaan APD &amp; Penerapan K3</h2>
+    <div class="mb-6"><label class="text-white text-sm block mb-2">Masukkan Nama Siswa:</label> <input type="text" id="studentNameInput" class="px-4 py-3 rounded-xl text-center text-lg w-64 border-2 border-blue-300 focus:border-yellow-400 focus:outline-none bg-white text-gray-800" placeholder="Nama Lengkap..." autocomplete="off" autocorrect="off" spellcheck="false">
+    </div><button onclick="startApp()" class="btn-hover animate-pulse-slow bg-yellow-400 hover:bg-yellow-300 text-blue-900 font-bold text-xl px-10 py-4 rounded-2xl shadow-lg"> 🚀 MULAI </button>
+    <p id="devCredit" class="text-blue-300 text-xs mt-6">Pengembang: Suci Mega Dian Sari | 2026</p>
+   </div>
+  </div><!-- MAIN MENU -->
+  <div id="mainMenu" class="screen items-center justify-center p-6">
+   <div class="text-center animate-fadeInUp">
+    <h1 class="text-3xl font-black text-white mb-2">Menu Utama</h1>
+    <p id="welcomeText" class="text-blue-200 mb-8"></p>
+    <div class="grid grid-cols-2 gap-4 max-w-md mx-auto"><button onclick="showScreen('beranda')" class="btn-hover bg-white rounded-2xl p-6 shadow-lg flex flex-col items-center gap-2"> <span class="text-4xl">🏠</span><span class="font-bold text-blue-900">BERANDA</span> </button> <button onclick="showScreen('materi')" class="btn-hover bg-white rounded-2xl p-6 shadow-lg flex flex-col items-center gap-2"> <span class="text-4xl">📚</span><span class="font-bold text-blue-900">MATERI</span> </button> <button onclick="showScreen('simulasi')" class="btn-hover bg-white rounded-2xl p-6 shadow-lg flex flex-col items-center gap-2"> <span class="text-4xl">🧪</span><span class="font-bold text-blue-900">SIMULASI</span> </button> <button onclick="showScreen('kuis')" class="btn-hover bg-white rounded-2xl p-6 shadow-lg flex flex-col items-center gap-2"> <span class="text-4xl">🎮</span><span class="font-bold text-blue-900">KUIS</span> </button>
+    </div><button onclick="toggleSettings()" class="btn-hover mt-6 bg-blue-700 text-white px-5 py-2 rounded-xl text-sm">⚙️ Pengaturan</button>
+    <div id="settingsPanel" class="hidden mt-4 bg-white/10 backdrop-blur rounded-xl p-4 max-w-sm mx-auto">
+     <div class="flex items-center justify-between mb-3"><span class="text-white text-sm">🎵 Musik Latar</span> <button id="bgmToggle" onclick="toggleBGM()" class="btn-hover bg-green-500 text-white px-3 py-1 rounded-lg text-sm">ON</button>
+     </div>
+     <div class="flex items-center gap-3"><span class="text-white text-sm">🔊</span> <input type="range" id="volumeSlider" min="0" max="100" value="50" oninput="setVolume(this.value)" class="flex-1"> <span id="volLabel" class="text-white text-sm">50%</span>
+     </div>
+    </div>
+   </div>
+  </div><!-- HOME BUTTON --> <button id="homeBtn" onclick="showScreen('mainMenu')" class="hidden fixed top-3 left-3 z-50 btn-hover bg-white/90 backdrop-blur p-2 rounded-xl shadow-lg"> <i data-lucide="home" class="w-5 h-5 text-blue-900"></i> </button> <!-- BERANDA -->
+  <div id="beranda" class="screen p-6 pt-14">
+   <div class="max-w-2xl mx-auto w-full animate-fadeInUp">
+    <div class="bg-white rounded-2xl shadow-xl p-6 md:p-8">
+     <h2 class="text-2xl font-black text-blue-900 mb-4">🏠 Beranda</h2>
+     <div class="bg-blue-50 rounded-xl p-4 mb-4">
+      <h3 class="font-bold text-blue-800 mb-2">📋 Informasi Pembelajaran</h3>
+      <ul class="text-sm text-gray-700 space-y-1">
+       <li><strong>Mata Pelajaran:</strong> Teknik Pengecoran Manual</li>
+       <li><strong>Kelas:</strong> XI</li>
+       <li><strong>Tema:</strong> Penggunaan APD &amp; Penerapan K3</li>
+      </ul>
+     </div>
+     <div class="bg-yellow-50 rounded-xl p-4">
+      <h3 class="font-bold text-yellow-800 mb-2">🎯 Tujuan Pembelajaran</h3>
+      <ol class="text-sm text-gray-700 space-y-2 list-decimal list-inside">
+       <li>Menjelaskan pengertian K3 serta tujuan penerapannya di lingkungan kerja/sekolah.</li>
+       <li>Mengidentifikasi potensi bahaya dan risiko kerja yang dapat terjadi di lingkungan praktik atau tempat kerja.</li>
+       <li>Menjelaskan pengertian dan fungsi APD (Alat Pelindung Diri) dalam mencegah kecelakaan kerja.</li>
+      </ol>
+     </div>
+     <div class="mt-4 bg-green-50 rounded-xl p-4">
+      <h3 class="font-bold text-green-800 mb-2">📖 Petunjuk Penggunaan</h3>
+      <p class="text-sm text-gray-700">Pelajari materi → Coba simulasi → Selesaikan kuis → Raih sertifikat! 🏆</p>
+     </div>
+    </div>
+   </div>
+  </div><!-- MATERI -->
+  <div id="materi" class="screen p-6 pt-14">
+   <div class="max-w-2xl mx-auto w-full animate-fadeInUp">
+    <div class="bg-white rounded-2xl shadow-xl p-6">
+     <h2 class="text-2xl font-black text-blue-900 mb-4">📚 Materi Pembelajaran</h2>
+     <div class="flex gap-1 mb-4 flex-wrap"><button onclick="showTab(0)" class="tab-btn active px-3 py-2 rounded-lg text-sm font-bold bg-blue-100 text-blue-800">K3</button> <button onclick="showTab(1)" class="tab-btn px-3 py-2 rounded-lg text-sm font-bold bg-blue-100 text-blue-800">Bahaya Kerja</button> <button onclick="showTab(2)" class="tab-btn px-3 py-2 rounded-lg text-sm font-bold bg-blue-100 text-blue-800">APD</button> <button onclick="showTab(3)" class="tab-btn px-3 py-2 rounded-lg text-sm font-bold bg-blue-100 text-blue-800">Jenis APD</button>
+     </div>
+     <div id="tabContent0" class="tab-content">
+      <div class="bg-blue-50 rounded-xl p-4">
+       <h3 class="font-bold text-blue-800 text-lg mb-2">🔰 Pengertian K3</h3>
+       <p class="text-gray-700 mb-3"><strong>Keselamatan dan Kesehatan Kerja (K3)</strong> adalah segala upaya untuk menjamin dan melindungi keselamatan serta kesehatan tenaga kerja melalui pencegahan kecelakaan kerja dan penyakit akibat kerja.</p>
+       <h4 class="font-bold text-blue-700 mb-2">🎯 Tujuan K3:</h4>
+       <ul class="text-sm text-gray-700 space-y-2 list-disc list-inside">
+        <li>Melindungi pekerja dari bahaya kecelakaan kerja</li>
+        <li>Menjamin keselamatan setiap orang di tempat kerja</li>
+        <li>Menjaga sumber produksi agar digunakan secara aman dan efisien</li>
+        <li>Menciptakan lingkungan kerja yang aman, nyaman, dan sehat</li>
+        <li>Meningkatkan kesejahteraan dan produktivitas pekerja</li>
+       </ul>
+       <div class="mt-4 bg-white rounded-lg p-3 border-l-4 border-blue-500">
+        <p class="text-sm text-gray-600"><strong>💡 Tahukah kamu?</strong> Di Indonesia, K3 diatur dalam UU No. 1 Tahun 1970 tentang Keselamatan Kerja dan PP No. 50 Tahun 2012 tentang SMK3.</p>
+       </div>
+      </div>
+     </div>
+     <div id="tabContent1" class="tab-content hidden">
+      <div class="bg-red-50 rounded-xl p-4">
+       <h3 class="font-bold text-red-800 text-lg mb-2">⚠️ Potensi Bahaya &amp; Risiko Kerja</h3>
+       <p class="text-gray-700 mb-3">Dalam lingkungan praktik pengecoran manual, terdapat berbagai potensi bahaya:</p>
+       <div class="space-y-3">
+        <div class="bg-white rounded-lg p-3 shadow-sm">
+         <strong class="text-red-700">🔥 Bahaya Fisik:</strong><br><span class="text-sm">Panas berlebih, percikan logam cair, kebisingan, radiasi panas</span>
+        </div>
+        <div class="bg-white rounded-lg p-3 shadow-sm">
+         <strong class="text-orange-700">🧪 Bahaya Kimia:</strong><br><span class="text-sm">Asap logam, debu silika, gas beracun dari pembakaran</span>
+        </div>
+        <div class="bg-white rounded-lg p-3 shadow-sm">
+         <strong class="text-purple-700">⚡ Bahaya Mekanik:</strong><br><span class="text-sm">Tertimpa benda berat, tergores, terjepit peralatan</span>
+        </div>
+        <div class="bg-white rounded-lg p-3 shadow-sm">
+         <strong class="text-blue-700">🦠 Bahaya Ergonomi:</strong><br><span class="text-sm">Posisi kerja tidak ergonomis, mengangkat beban berat</span>
+        </div>
+       </div>
+      </div>
+     </div>
+     <div id="tabContent2" class="tab-content hidden">
+      <div class="bg-green-50 rounded-xl p-4">
+       <h3 class="font-bold text-green-800 text-lg mb-2">🛡️ Pengertian &amp; Fungsi APD</h3>
+       <p class="text-gray-700 mb-3"><strong>Alat Pelindung Diri (APD)</strong> adalah peralatan keselamatan yang dipakai pekerja untuk melindungi seluruh atau sebagian tubuh dari potensi bahaya di tempat kerja.</p>
+       <h4 class="font-bold text-green-700 mb-2">✅ Fungsi Utama APD:</h4>
+       <ul class="text-sm text-gray-700 space-y-2">
+        <li class="flex gap-2"><span>1️⃣</span><span>Melindungi tubuh dari paparan bahaya kerja</span></li>
+        <li class="flex gap-2"><span>2️⃣</span><span>Mengurangi tingkat keparahan cedera</span></li>
+        <li class="flex gap-2"><span>3️⃣</span><span>Menjadi pertahanan terakhir (last resort) dalam hirarki pengendalian risiko</span></li>
+        <li class="flex gap-2"><span>4️⃣</span><span>Mencegah kontak langsung dengan bahan berbahaya</span></li>
+       </ul>
+       <div class="mt-4 bg-white rounded-lg p-3 border-l-4 border-green-500">
+        <p class="text-sm text-gray-600"><strong>⚠️ Penting:</strong> APD adalah upaya perlindungan TERAKHIR setelah pengendalian teknis dan administratif.</p>
+       </div>
+      </div>
+     </div>
+     <div id="tabContent3" class="tab-content hidden">
+      <div class="bg-purple-50 rounded-xl p-4">
+       <h3 class="font-bold text-purple-800 text-lg mb-2">👷 Jenis-Jenis APD Pengecoran</h3>
+       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="bg-white rounded-lg p-3 shadow-sm text-center">
+         <span class="text-3xl">⛑️</span>
+         <p class="font-bold text-sm mt-1">Helm Keselamatan</p>
+         <p class="text-xs text-gray-500">Melindungi kepala dari benturan &amp; benda jatuh</p>
+        </div>
+        <div class="bg-white rounded-lg p-3 shadow-sm text-center">
+         <span class="text-3xl">🥽</span>
+         <p class="font-bold text-sm mt-1">Kacamata Safety</p>
+         <p class="text-xs text-gray-500">Melindungi mata dari percikan &amp; radiasi</p>
+        </div>
+        <div class="bg-white rounded-lg p-3 shadow-sm text-center">
+         <span class="text-3xl">🧤</span>
+         <p class="font-bold text-sm mt-1">Sarung Tangan Tahan Panas</p>
+         <p class="text-xs text-gray-500">Melindungi tangan dari panas &amp; benda tajam</p>
+        </div>
+        <div class="bg-white rounded-lg p-3 shadow-sm text-center">
+         <span class="text-3xl">👢</span>
+         <p class="font-bold text-sm mt-1">Sepatu Safety</p>
+         <p class="text-xs text-gray-500">Melindungi kaki dari benda berat &amp; panas</p>
+        </div>
+        <div class="bg-white rounded-lg p-3 shadow-sm text-center">
+         <span class="text-3xl">😷</span>
+         <p class="font-bold text-sm mt-1">Masker/Respirator</p>
+         <p class="text-xs text-gray-500">Melindungi pernapasan dari asap &amp; debu</p>
+        </div>
+        <div class="bg-white rounded-lg p-3 shadow-sm text-center">
+         <span class="text-3xl">🦺</span>
+         <p class="font-bold text-sm mt-1">Apron Tahan Panas</p>
+         <p class="text-xs text-gray-500">Melindungi tubuh dari percikan logam cair</p>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div><!-- SIMULASI -->
+  <div id="simulasi" class="screen p-6 pt-14">
+   <div class="max-w-2xl mx-auto w-full animate-fadeInUp">
+    <div class="bg-white rounded-2xl shadow-xl p-6">
+     <h2 class="text-2xl font-black text-blue-900 mb-2">🧪 Simulasi Uji Pemahaman</h2>
+     <p class="text-sm text-gray-600 mb-4">10 soal campuran: Pilihan Ganda, Drag the Word, dan Mark the Word</p>
+     <div id="simProgress" class="w-full bg-gray-200 rounded-full h-3 mb-4">
+      <div id="simBar" class="progress-bar bg-blue-600 h-3 rounded-full" style="width:0%"></div>
+     </div>
+     <div id="simQuestion" class="min-h-[200px]"></div>
+     <div id="simNav" class="flex justify-between mt-4"><span id="simCounter" class="text-sm text-gray-500"></span> <button id="simNext" onclick="nextSimQuestion()" class="btn-hover bg-blue-600 text-white px-5 py-2 rounded-xl font-bold hidden">Selanjutnya →</button>
+     </div>
+     <div id="simResult" class="hidden text-center py-8">
+      <div class="text-5xl mb-4">
+       🏆
+      </div>
+      <h3 class="text-2xl font-black text-blue-900 mb-2">Simulasi Selesai!</h3>
+      <p id="simScore" class="text-lg text-gray-700 mb-4"></p>
+      <p id="simSaveStatus" class="text-sm text-green-600 mb-4"></p><button onclick="showCertificate()" class="btn-hover bg-yellow-400 text-blue-900 font-bold px-6 py-3 rounded-xl">🎓 Lihat Sertifikat</button>
+     </div>
+    </div>
+   </div>
+  </div><!-- KUIS / GAMES -->
+  <div id="kuis" class="screen p-6 pt-14">
+   <div class="max-w-2xl mx-auto w-full animate-fadeInUp">
+    <div class="bg-white rounded-2xl shadow-xl p-6">
+     <h2 class="text-2xl font-black text-blue-900 mb-4">🎮 Kuis Interaktif</h2>
+     <div id="gameMenu" class="grid grid-cols-2 gap-3"><button onclick="startGame(1)" class="btn-hover bg-gradient-to-br from-blue-500 to-blue-700 text-white rounded-xl p-4 text-center"><span class="text-3xl block mb-1">🧠</span><span class="font-bold text-sm">Tebak Benar/Salah</span><br><span class="text-xs opacity-80">5 Level</span></button> <button onclick="startGame(2)" class="btn-hover bg-gradient-to-br from-green-500 to-green-700 text-white rounded-xl p-4 text-center"><span class="text-3xl block mb-1">🎯</span><span class="font-bold text-sm">Pilih APD Tepat</span><br><span class="text-xs opacity-80">5 Level</span></button> <button onclick="startGame(3)" class="btn-hover bg-gradient-to-br from-purple-500 to-purple-700 text-white rounded-xl p-4 text-center"><span class="text-3xl block mb-1">🔗</span><span class="font-bold text-sm">Cocokkan Pasangan</span><br><span class="text-xs opacity-80">3 Level</span></button> <button onclick="startGame(4)" class="btn-hover bg-gradient-to-br from-orange-500 to-orange-700 text-white rounded-xl p-4 text-center"><span class="text-3xl block mb-1">⚡</span><span class="font-bold text-sm">Kuis Kilat</span><br><span class="text-xs opacity-80">5 Level</span></button>
+     </div>
+     <div id="gameArea" class="hidden"></div>
+     <div id="gameResult" class="hidden text-center py-6">
+      <div class="text-4xl mb-3" id="gameResultIcon">
+       🎉
+      </div>
+      <h3 id="gameResultTitle" class="text-xl font-black text-blue-900 mb-2"></h3>
+      <p id="gameResultMsg" class="text-gray-600 mb-4"></p>
+      <div class="flex gap-3 justify-center"><button onclick="retryGame()" class="btn-hover bg-blue-600 text-white px-5 py-2 rounded-xl font-bold">🔄 Ulangi</button> <button onclick="backToGameMenu()" class="btn-hover bg-gray-200 text-gray-800 px-5 py-2 rounded-xl font-bold">📋 Menu Kuis</button>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div><!-- CERTIFICATE -->
+  <div id="certificate" class="screen items-center justify-center p-6">
+   <div class="animate-bounceIn bg-white rounded-3xl shadow-2xl p-8 max-w-lg w-full text-center border-4 border-yellow-400">
+    <div class="text-5xl mb-3">
+     🏅
+    </div>
+    <h2 class="text-sm text-gray-500 uppercase tracking-widest mb-1">Sertifikat Pencapaian</h2>
+    <h1 class="text-2xl font-black text-blue-900 mb-4">Media Pembelajaran Interaktif</h1>
+    <p class="text-gray-600 mb-1">Diberikan kepada:</p>
+    <p id="certName" class="text-2xl font-black text-blue-800 mb-4"></p>
+    <p class="text-gray-600 text-sm mb-4">Telah menyelesaikan simulasi uji pemahaman materi<br><strong>Penggunaan APD &amp; Penerapan K3</strong><br>
+      Teknik Pengecoran Manual - Kelas XI</p>
+    <p id="certScore" class="text-lg font-bold text-green-600 mb-4"></p>
+    <div class="border-t pt-4 mt-4">
+     <p class="text-xs text-gray-400">Pengembang: Suci Mega Dian Sari | 2026</p>
+    </div><button onclick="showScreen('mainMenu')" class="btn-hover mt-4 bg-blue-600 text-white px-6 py-2 rounded-xl font-bold">🏠 Kembali</button>
+   </div>
+  </div>
+  <script>
+// === STATE ===
+let studentName = '';
+let currentScreen = 'splash';
+let bgmPlaying = false;
+let volume = 0.5;
+let audioCtx, bgmOsc, bgmGain;
+let simIndex = 0, simScore = 0, simAnswered = false;
+let currentGame = 0, gameLevel = 0, gameScore = 0, gameLevelData = [];
+let currentRecordCount = 0;
+
+// === DEFAULT CONFIG ===
+const defaultConfig = {
+  app_title: 'Media Pembelajaran Interaktif',
+  developer_name: 'Suci Mega Dian Sari',
+  background_color: '#1e3a8a',
+  surface_color: '#ffffff',
+  text_color: '#1e3a5f',
+  primary_action_color: '#facc15',
+  secondary_action_color: '#2563eb'
+};
+
+// === ELEMENT SDK ===
+window.elementSdk.init({
+  defaultConfig,
+  onConfigChange: async (config) => {
+    const title = config.app_title || defaultConfig.app_title;
+    const dev = config.developer_name || defaultConfig.developer_name;
+    const bg = config.background_color || defaultConfig.background_color;
+    const surface = config.surface_color || defaultConfig.surface_color;
+    const text = config.text_color || defaultConfig.text_color;
+    const primary = config.primary_action_color || defaultConfig.primary_action_color;
+    const secondary = config.secondary_action_color || defaultConfig.secondary_action_color;
+
+    document.getElementById('splashTitle').innerHTML = title.replace(' ', '<br>');
+    document.getElementById('devCredit').textContent = `Pengembang: ${dev} | 2026`;
+    document.body.style.background = `linear-gradient(135deg, ${bg}, ${secondary})`;
+  },
+  mapToCapabilities: (config) => ({
+    recolorables: [
+      { get: () => config.background_color || defaultConfig.background_color, set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); }},
+      { get: () => config.surface_color || defaultConfig.surface_color, set: (v) => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); }},
+      { get: () => config.text_color || defaultConfig.text_color, set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); }},
+      { get: () => config.primary_action_color || defaultConfig.primary_action_color, set: (v) => { config.primary_action_color = v; window.elementSdk.setConfig({ primary_action_color: v }); }},
+      { get: () => config.secondary_action_color || defaultConfig.secondary_action_color, set: (v) => { config.secondary_action_color = v; window.elementSdk.setConfig({ secondary_action_color: v }); }}
+    ],
+    borderables: [],
+    fontEditable: undefined,
+    fontSizeable: undefined
+  }),
+  mapToEditPanelValues: (config) => new Map([
+    ['app_title', config.app_title || defaultConfig.app_title],
+    ['developer_name', config.developer_name || defaultConfig.developer_name]
+  ])
+});
+
+// === DATA SDK ===
+const dataHandler = { onDataChanged(data) { currentRecordCount = data.length; } };
+window.dataSdk.init(dataHandler);
+
+// === AUDIO ===
+function initAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  bgmGain = audioCtx.createGain();
+  bgmGain.gain.value = volume * 0.15;
+  bgmGain.connect(audioCtx.destination);
+}
+
+function playSFX(freq = 800, dur = 0.1) {
+  try {
+    initAudio();
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    g.gain.value = volume * 0.3;
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + dur);
+  } catch(e) {}
+}
+
+function playClickSFX() { playSFX(600, 0.08); }
+function playCorrectSFX() { playSFX(880, 0.15); setTimeout(() => playSFX(1100, 0.15), 100); }
+function playWrongSFX() { playSFX(200, 0.3); }
+
+function startBGM() {
+  initAudio();
+  if (bgmOsc) return;
+  bgmOsc = audioCtx.createOscillator();
+  bgmOsc.type = 'triangle';
+  bgmOsc.frequency.value = 220;
+  bgmOsc.connect(bgmGain);
+  bgmOsc.start();
+  bgmPlaying = true;
+  // Simple melody loop
+  let noteIdx = 0;
+  const notes = [220, 247, 262, 294, 330, 294, 262, 247];
+  window.bgmInterval = setInterval(() => {
+    if (bgmOsc) bgmOsc.frequency.value = notes[noteIdx % notes.length];
+    noteIdx++;
+  }, 500);
+}
+
+function stopBGM() {
+  if (bgmOsc) { bgmOsc.stop(); bgmOsc = null; }
+  if (window.bgmInterval) clearInterval(window.bgmInterval);
+  bgmPlaying = false;
+}
+
+function toggleBGM() {
+  if (bgmPlaying) { stopBGM(); document.getElementById('bgmToggle').textContent = 'OFF'; document.getElementById('bgmToggle').className = 'btn-hover bg-red-500 text-white px-3 py-1 rounded-lg text-sm'; }
+  else { startBGM(); document.getElementById('bgmToggle').textContent = 'ON'; document.getElementById('bgmToggle').className = 'btn-hover bg-green-500 text-white px-3 py-1 rounded-lg text-sm'; }
+}
+
+function setVolume(v) {
+  volume = v / 100;
+  document.getElementById('volLabel').textContent = v + '%';
+  if (bgmGain) bgmGain.gain.value = volume * 0.15;
+}
+
+function toggleSettings() { document.getElementById('settingsPanel').classList.toggle('hidden'); }
+
+// === NAVIGATION ===
+function showScreen(id) {
+  playClickSFX();
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById('homeBtn').classList.toggle('hidden', id === 'splash' || id === 'mainMenu');
+  currentScreen = id;
+  if (id === 'simulasi') initSimulasi();
+}
+
+function startApp() {
+  const name = document.getElementById('studentNameInput').value.trim();
+  if (!name) { document.getElementById('studentNameInput').style.borderColor = '#f87171'; return; }
+  studentName = name;
+  document.getElementById('welcomeText').textContent = `Selamat datang, ${studentName}! 👋`;
+  showScreen('mainMenu');
+  startBGM();
+}
+
+// === MATERI TABS ===
+function showTab(idx) {
+  playClickSFX();
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tabContent' + idx).classList.remove('hidden');
+  document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+}
+
+// === SIMULASI (10 soal) ===
+const simQuestions = [
+  { type: 'pg', q: 'K3 adalah singkatan dari...', options: ['Keselamatan dan Kesehatan Kerja', 'Kebersihan dan Keamanan Kerja', 'Ketertiban dan Kedisiplinan Kerja', 'Kesejahteraan dan Kenyamanan Kerja'], answer: 0 },
+  { type: 'pg', q: 'Tujuan utama penerapan K3 adalah...', options: ['Meningkatkan gaji pekerja', 'Melindungi pekerja dari bahaya kecelakaan kerja', 'Menambah jam kerja', 'Mengurangi jumlah pekerja'], answer: 1 },
+  { type: 'pg', q: 'APD merupakan singkatan dari...', options: ['Alat Pengaman Daerah', 'Alat Pelindung Diri', 'Alat Pertahanan Diri', 'Alat Penunjang Darurat'], answer: 1 },
+  { type: 'pg', q: 'Bahaya fisik dalam pengecoran manual meliputi...', options: ['Asap logam', 'Panas berlebih dan percikan logam', 'Posisi kerja tidak ergonomis', 'Tekanan psikologis'], answer: 1 },
+  { type: 'drag', q: 'Lengkapi: APD adalah peralatan keselamatan yang dipakai pekerja untuk ___ seluruh atau sebagian tubuh.', words: ['melindungi', 'menghias', 'menutupi', 'membersihkan'], answer: 'melindungi' },
+  { type: 'pg', q: 'APD berada pada posisi apa dalam hirarki pengendalian risiko?', options: ['Pertama (prioritas utama)', 'Kedua', 'Ketiga', 'Terakhir (last resort)'], answer: 3 },
+  { type: 'mark', q: 'Tandai kata yang merupakan jenis APD:', text: 'Di bengkel pengecoran, pekerja harus memakai helm, sarung tangan, kacamata safety, dan sepatu safety untuk keselamatan.', answers: ['helm', 'sarung tangan', 'kacamata safety', 'sepatu safety'] },
+  { type: 'pg', q: 'Masker atau respirator berfungsi melindungi...', options: ['Kepala', 'Mata', 'Pernapasan', 'Kaki'], answer: 2 },
+  { type: 'drag', q: 'Lengkapi: UU No. 1 Tahun 1970 mengatur tentang Keselamatan ___.', words: ['Kerja', 'Rumah', 'Sekolah', 'Jalan'], answer: 'Kerja' },
+  { type: 'pg', q: 'Apron tahan panas pada pengecoran manual melindungi tubuh dari...', options: ['Debu', 'Kebisingan', 'Percikan logam cair', 'Radiasi UV'], answer: 2 }
+];
+
+function initSimulasi() {
+  simIndex = 0; simScore = 0; simAnswered = false;
+  document.getElementById('simResult').classList.add('hidden');
+  document.getElementById('simNav').classList.remove('hidden');
+  renderSimQuestion();
+}
+
+function renderSimQuestion() {
+  if (simIndex >= simQuestions.length) { finishSimulasi(); return; }
+  simAnswered = false;
+  document.getElementById('simNext').classList.add('hidden');
+  const q = simQuestions[simIndex];
+  const pct = ((simIndex) / simQuestions.length * 100);
+  document.getElementById('simBar').style.width = pct + '%';
+  document.getElementById('simCounter').textContent = `Soal ${simIndex + 1} / ${simQuestions.length}`;
+  let html = `<p class="font-bold text-gray-800 mb-3">${q.q}</p>`;
+
+  if (q.type === 'pg') {
+    html += '<div class="space-y-2">';
+    q.options.forEach((opt, i) => {
+      html += `<button onclick="answerSim(${i})" id="simOpt${i}" class="btn-hover w-full text-left px-4 py-3 rounded-xl border-2 border-gray-200 hover:border-blue-400 transition-colors text-sm">${opt}</button>`;
+    });
+    html += '</div>';
+  } else if (q.type === 'drag') {
+    html += `<div class="drop-zone p-3 mb-3 text-center text-gray-400" id="dropZone" ondrop="dropWord(event)" ondragover="event.preventDefault(); this.classList.add('over')" ondragleave="this.classList.remove('over')">Taruh jawaban di sini</div>`;
+    html += '<div class="flex flex-wrap gap-2">';
+    q.words.sort(() => Math.random() - 0.5).forEach(w => {
+      html += `<span class="drag-word btn-hover bg-blue-100 text-blue-800 px-3 py-2 rounded-lg font-bold text-sm cursor-grab" draggable="true" ondragstart="event.dataTransfer.setData('text',this.textContent); this.classList.add('dragging')" ondragend="this.classList.remove('dragging')">${w}</span>`;
+    });
+    html += '</div>';
+  } else if (q.type === 'mark') {
+    html += `<p class="text-sm text-gray-500 mb-2">Klik kata-kata yang merupakan jenis APD, lalu tekan "Periksa"</p>`;
+    const words = q.text.split(/(\s+|,\s*)/);
+    html += '<div class="bg-gray-50 p-4 rounded-xl leading-8">';
+    words.forEach((w, i) => {
+      const clean = w.replace(/[.,]/g, '').trim();
+      if (clean.length > 0 && !/^\s+$/.test(w)) {
+        html += `<span class="mark-word inline-block" onclick="toggleMark(this)">${w}</span>`;
+      } else {
+        html += w;
+      }
+    });
+    html += '</div>';
+    html += `<button onclick="checkMarked()" class="btn-hover mt-3 bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-bold">✅ Periksa</button>`;
+  }
+  document.getElementById('simQuestion').innerHTML = html;
+}
+
+function answerSim(idx) {
+  if (simAnswered) return;
+  simAnswered = true;
+  const q = simQuestions[simIndex];
+  const correct = idx === q.answer;
+  if (correct) { simScore++; playCorrectSFX(); }
+  else { playWrongSFX(); }
+  for (let i = 0; i < q.options.length; i++) {
+    const el = document.getElementById('simOpt' + i);
+    if (i === q.answer) el.className = 'w-full text-left px-4 py-3 rounded-xl border-2 border-green-500 bg-green-50 text-sm font-bold';
+    else if (i === idx && !correct) el.className = 'w-full text-left px-4 py-3 rounded-xl border-2 border-red-400 bg-red-50 text-sm';
+    el.disabled = true;
+  }
+  document.getElementById('simNext').classList.remove('hidden');
+}
+
+function dropWord(e) {
+  e.preventDefault();
+  if (simAnswered) return;
+  simAnswered = true;
+  const word = e.dataTransfer.getData('text');
+  const q = simQuestions[simIndex];
+  const zone = document.getElementById('dropZone');
+  zone.classList.remove('over');
+  if (word === q.answer) { zone.textContent = word; zone.className = 'drop-zone p-3 mb-3 text-center bg-green-100 border-green-500 text-green-800 font-bold rounded-xl border-2'; simScore++; playCorrectSFX(); }
+  else { zone.textContent = `${word} ❌ (Jawaban: ${q.answer})`; zone.className = 'drop-zone p-3 mb-3 text-center bg-red-100 border-red-400 text-red-800 font-bold rounded-xl border-2'; playWrongSFX(); }
+  document.getElementById('simNext').classList.remove('hidden');
+}
+
+function toggleMark(el) {
+  if (simAnswered) return;
+  el.classList.toggle('selected');
+  playClickSFX();
+}
+
+function checkMarked() {
+  if (simAnswered) return;
+  simAnswered = true;
+  const q = simQuestions[simIndex];
+  const marked = document.querySelectorAll('.mark-word.selected');
+  const allWords = document.querySelectorAll('.mark-word');
+  let correct = 0;
+  allWords.forEach(el => {
+    const text = el.textContent.replace(/[.,]/g, '').trim().toLowerCase();
+    const isAnswer = q.answers.some(a => text.includes(a.toLowerCase()));
+    if (el.classList.contains('selected')) {
+      if (isAnswer) { el.classList.remove('selected'); el.classList.add('correct'); correct++; }
+      else { el.classList.remove('selected'); el.classList.add('incorrect'); }
+    } else if (isAnswer) { el.classList.add('correct'); }
+  });
+  if (correct >= Math.ceil(q.answers.length * 0.5)) { simScore++; playCorrectSFX(); }
+  else { playWrongSFX(); }
+  document.getElementById('simNext').classList.remove('hidden');
+}
+
+function nextSimQuestion() { simIndex++; renderSimQuestion(); }
+
+async function finishSimulasi() {
+  document.getElementById('simNav').classList.add('hidden');
+  document.getElementById('simQuestion').innerHTML = '';
+  document.getElementById('simResult').classList.remove('hidden');
+  document.getElementById('simScore').textContent = `Skor: ${simScore} / ${simQuestions.length} (${Math.round(simScore/simQuestions.length*100)}%)`;
+  document.getElementById('simBar').style.width = '100%';
+  triggerConfetti();
+
+  // Save to Data SDK
+  if (currentRecordCount < 999) {
+    const result = await window.dataSdk.create({
+      student_name: studentName,
+      score: simScore,
+      total_questions: simQuestions.length,
+      percentage: Math.round(simScore / simQuestions.length * 100),
+      completed_at: new Date().toISOString()
+    });
+    document.getElementById('simSaveStatus').textContent = result.isOk ? '✅ Nilai tersimpan di Canva Sheet' : '⚠️ Gagal menyimpan nilai';
+  } else {
+    document.getElementById('simSaveStatus').textContent = '⚠️ Penyimpanan penuh (max 999 data)';
+  }
+}
+
+function showCertificate() {
+  document.getElementById('certName').textContent = studentName;
+  document.getElementById('certScore').textContent = `Skor: ${simScore}/${simQuestions.length} (${Math.round(simScore/simQuestions.length*100)}%)`;
+  showScreen('certificate');
+}
+
+// === KUIS GAMES ===
+const gameData = {
+  1: [ // Benar Salah
+    [{q:'K3 singkatan dari Keselamatan dan Kesehatan Kerja', a:true},{q:'APD bersifat wajib hanya untuk pekerja baru',a:false},{q:'Helm melindungi kepala dari benturan',a:true}],
+    [{q:'Sepatu safety melindungi kaki dari panas',a:true},{q:'K3 hanya berlaku di pabrik besar',a:false},{q:'Masker melindungi pernapasan',a:true},{q:'APD adalah pengendalian risiko pertama',a:false}],
+    [{q:'Sarung tangan tahan panas digunakan dalam pengecoran',a:true},{q:'Bahaya ergonomi termasuk potensi bahaya kerja',a:true},{q:'Kacamata safety melindungi telinga',a:false},{q:'Asap logam termasuk bahaya kimia',a:true}],
+    [{q:'UU K3 Indonesia diatur dalam UU No.1/1970',a:true},{q:'Apron digunakan untuk melindungi kepala',a:false},{q:'Debu silika termasuk bahaya fisik',a:false},{q:'Percikan logam cair adalah bahaya fisik',a:true},{q:'APD adalah pertahanan terakhir',a:true}],
+    [{q:'Radiasi panas termasuk bahaya kimia',a:false},{q:'Posisi kerja tidak ergonomis dapat menyebabkan cedera',a:true},{q:'K3 bertujuan meningkatkan produktivitas',a:true},{q:'Respirator sama dengan kacamata safety',a:false},{q:'PP No.50/2012 tentang SMK3',a:true}]
+  ],
+  2: [ // Pilih APD Tepat
+    {scenario:'Pekerja akan menuang logam cair ke cetakan', correct:'Apron tahan panas', options:['Topi baseball','Apron tahan panas','Sandal jepit']},
+    {scenario:'Pekerja menggerinda besi di bengkel', correct:'Kacamata safety', options:['Kacamata hitam','Kacamata safety','Masker kain']},
+    {scenario:'Pekerja mengangkut benda berat dan panas', correct:'Sepatu safety', options:['Sepatu safety','Sepatu kets','Sandal']},
+    {scenario:'Area kerja penuh asap pembakaran logam', correct:'Respirator', options:['Syal','Respirator','Topi']},
+    {scenario:'Risiko benda jatuh menimpa kepala', correct:'Helm keselamatan', options:['Helm keselamatan','Topi chef','Bandana']}
+  ],
+  3: [ // Cocokkan
+    {pairs:[['Helm','Melindungi kepala'],['Sarung tangan','Melindungi tangan'],['Masker','Melindungi pernapasan']]},
+    {pairs:[['Kacamata safety','Melindungi mata'],['Sepatu safety','Melindungi kaki'],['Apron','Melindungi tubuh'],['Helm','Melindungi kepala']]},
+    {pairs:[['Bahaya fisik','Panas berlebih'],['Bahaya kimia','Asap logam'],['Bahaya mekanik','Tertimpa benda'],['Bahaya ergonomi','Posisi kerja buruk'],['APD','Pertahanan terakhir']]}
+  ],
+  4: [ // Kuis Kilat (PG cepat)
+    [{q:'Fungsi utama APD?',o:['Gaya','Perlindungan','Seragam'],a:1}],
+    [{q:'Helm melindungi?',o:['Kaki','Kepala','Tangan'],a:1},{q:'K3 diatur UU?',o:['UU 1/1970','UU 5/2000','UU 3/1990'],a:0}],
+    [{q:'Sarung tangan untuk?',o:['Mata','Tangan','Kepala'],a:1},{q:'APD posisi ke?',o:['1','2','Terakhir'],a:2},{q:'Asap logam = bahaya?',o:['Fisik','Kimia','Mekanik'],a:1}],
+    [{q:'Respirator lindungi?',o:['Kaki','Napas','Mata'],a:1},{q:'Sepatu safety untuk?',o:['Lari','Kaki','Gaya'],a:1},{q:'Percikan logam = ?',o:['Kimia','Fisik','Ergonomi'],a:1},{q:'SMK3 = PP?',o:['50/2012','1/1970','13/2003'],a:0}],
+    [{q:'Apron untuk?',o:['Kepala','Tubuh','Kaki'],a:1},{q:'Debu silika?',o:['Fisik','Kimia','Mekanik'],a:1},{q:'K3 tujuan?',o:['Gaji naik','Lindungi pekerja','Kurangi pekerja'],a:1},{q:'Kacamata safety?',o:['Telinga','Mata','Hidung'],a:1},{q:'Ergonomi?',o:['Posisi kerja','Suhu','Suara'],a:0}]
+  ]
+};
+
+let gameQIdx = 0, matchState = {};
+
+function startGame(num) {
+  playClickSFX();
+  currentGame = num; gameLevel = 0; gameScore = 0;
+  document.getElementById('gameMenu').classList.add('hidden');
+  document.getElementById('gameResult').classList.add('hidden');
+  document.getElementById('gameArea').classList.remove('hidden');
+  renderGameLevel();
+}
+
+function renderGameLevel() {
+  gameQIdx = 0;
+  const area = document.getElementById('gameArea');
+  let maxLevel = currentGame === 3 ? 3 : 5;
+  if (gameLevel >= maxLevel) { finishGame(); return; }
+
+  let html = `<div class="mb-3 flex justify-between items-center"><span class="text-sm font-bold text-blue-800">Level ${gameLevel+1}</span><span class="text-sm text-gray-500">Skor: ${gameScore}</span></div>`;
+
+  if (currentGame === 1) {
+    const questions = gameData[1][gameLevel];
+    html += `<div id="tfArea"></div>`;
+    area.innerHTML = html;
+    renderTF(questions, 0);
+    return;
+  } else if (currentGame === 2) {
+    const d = gameData[2][gameLevel];
+    html += `<p class="text-sm text-gray-700 mb-3"><strong>Skenario:</strong> ${d.scenario}</p><p class="font-bold mb-2">Pilih APD yang tepat:</p><div class="space-y-2">`;
+    d.options.forEach((o,i) => {
+      html += `<button onclick="answerAPD(${i})" id="apdOpt${i}" class="btn-hover w-full text-left px-4 py-3 rounded-xl border-2 border-gray-200 text-sm">${o}</button>`;
+    });
+    html += '</div>';
+  } else if (currentGame === 3) {
+    const d = gameData[3][gameLevel];
+    matchState = { selected: null, matched: 0, total: d.pairs.length };
+    html += '<p class="text-sm text-gray-500 mb-2">Cocokkan pasangan yang tepat:</p><div class="grid grid-cols-2 gap-2" id="matchGrid">';
+    const left = d.pairs.map((p,i) => ({text:p[0], id:'L'+i, pair:i}));
+    const right = d.pairs.map((p,i) => ({text:p[1], id:'R'+i, pair:i})).sort(() => Math.random()-0.5);
+    left.forEach(l => { html += `<button onclick="selectMatch('${l.id}',${l.pair})" id="m${l.id}" class="btn-hover p-2 rounded-lg border-2 border-blue-300 bg-blue-50 text-sm font-bold text-blue-800">${l.text}</button>`; });
+    right.forEach(r => { html += `<button onclick="selectMatch('${r.id}',${r.pair})" id="m${r.id}" class="btn-hover p-2 rounded-lg border-2 border-green-300 bg-green-50 text-sm font-bold text-green-800">${r.text}</button>`; });
+    html += '</div>';
+  } else if (currentGame === 4) {
+    const questions = gameData[4][gameLevel];
+    html += `<div id="flashArea"></div>`;
+    area.innerHTML = html;
+    renderFlash(questions, 0);
+    return;
+  }
+  area.innerHTML = html;
+}
+
+function renderTF(questions, idx) {
+  if (idx >= questions.length) { gameLevel++; setTimeout(renderGameLevel, 500); return; }
+  const q = questions[idx];
+  const area = document.getElementById('tfArea') || document.getElementById('gameArea');
+  area.innerHTML = `<p class="font-bold text-gray-800 mb-4">"${q.q}"</p><div class="flex gap-3"><button onclick="answerTF(true,${idx})" class="btn-hover flex-1 py-3 rounded-xl bg-green-100 border-2 border-green-400 font-bold text-green-800">✅ BENAR</button><button onclick="answerTF(false,${idx})" class="btn-hover flex-1 py-3 rounded-xl bg-red-100 border-2 border-red-400 font-bold text-red-800">❌ SALAH</button></div>`;
+  gameLevelData = questions;
+  gameQIdx = idx;
+}
+
+function answerTF(ans, idx) {
+  const q = gameLevelData[idx];
+  if (ans === q.a) { gameScore++; playCorrectSFX(); } else { playWrongSFX(); }
+  setTimeout(() => renderTF(gameLevelData, idx+1), 400);
+}
+
+function answerAPD(idx) {
+  const d = gameData[2][gameLevel];
+  const correct = d.options[idx] === d.correct;
+  if (correct) { gameScore++; playCorrectSFX(); document.getElementById('apdOpt'+idx).className = 'w-full text-left px-4 py-3 rounded-xl border-2 border-green-500 bg-green-100 text-sm font-bold'; }
+  else { playWrongSFX(); document.getElementById('apdOpt'+idx).className = 'w-full text-left px-4 py-3 rounded-xl border-2 border-red-400 bg-red-100 text-sm'; d.options.forEach((o,i) => { if(o===d.correct) document.getElementById('apdOpt'+i).className='w-full text-left px-4 py-3 rounded-xl border-2 border-green-500 bg-green-100 text-sm font-bold'; }); }
+  setTimeout(() => { gameLevel++; renderGameLevel(); }, 800);
+}
+
+function selectMatch(id, pair) {
+  playClickSFX();
+  const el = document.getElementById('m'+id);
+  if (el.disabled) return;
+  if (!matchState.selected) {
+    matchState.selected = {id, pair};
+    el.classList.add('ring-2','ring-yellow-400');
+  } else {
+    const prev = document.getElementById('m'+matchState.selected.id);
+    if (matchState.selected.pair === pair && matchState.selected.id !== id) {
+      el.classList.add('opacity-50'); el.disabled = true;
+      prev.classList.add('opacity-50'); prev.disabled = true;
+      prev.classList.remove('ring-2','ring-yellow-400');
+      matchState.matched++; gameScore++;
+      playCorrectSFX();
+      if (matchState.matched >= matchState.total) { gameLevel++; setTimeout(renderGameLevel, 500); }
+    } else {
+      playWrongSFX();
+      prev.classList.remove('ring-2','ring-yellow-400');
+    }
+    matchState.selected = null;
+  }
+}
+
+function renderFlash(questions, idx) {
+  if (idx >= questions.length) { gameLevel++; setTimeout(renderGameLevel, 500); return; }
+  const q = questions[idx];
+  const area = document.getElementById('flashArea') || document.getElementById('gameArea');
+  let html = `<p class="font-bold text-gray-800 mb-3">${q.q}</p><div class="space-y-2">`;
+  q.o.forEach((o,i) => { html += `<button onclick="answerFlash(${i},${q.a},${idx})" class="btn-hover w-full text-left px-4 py-3 rounded-xl border-2 border-gray-200 text-sm">${o}</button>`; });
+  html += '</div>';
+  area.innerHTML = html;
+  gameLevelData = questions;
+}
+
+function answerFlash(idx, correct, qIdx) {
+  if (idx === correct) { gameScore++; playCorrectSFX(); } else { playWrongSFX(); }
+  setTimeout(() => renderFlash(gameLevelData, qIdx+1), 300);
+}
+
+function finishGame() {
+  document.getElementById('gameArea').classList.add('hidden');
+  document.getElementById('gameResult').classList.remove('hidden');
+  document.getElementById('gameResultIcon').textContent = gameScore > 0 ? '🎉' : '😅';
+  document.getElementById('gameResultTitle').textContent = gameScore > 2 ? 'Hebat!' : 'Coba Lagi!';
+  document.getElementById('gameResultMsg').textContent = `Skor Anda: ${gameScore} poin`;
+  triggerConfetti();
+}
+
+function retryGame() { startGame(currentGame); }
+function backToGameMenu() {
+  document.getElementById('gameResult').classList.add('hidden');
+  document.getElementById('gameArea').classList.add('hidden');
+  document.getElementById('gameMenu').classList.remove('hidden');
+}
+
+// === CONFETTI ===
+function triggerConfetti() {
+  const colors = ['#fbbf24','#3b82f6','#ef4444','#10b981','#8b5cf6'];
+  for (let i = 0; i < 30; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.left = Math.random() * 100 + '%';
+    el.style.top = '-10px';
+    el.style.background = colors[Math.floor(Math.random()*colors.length)];
+    el.style.animationDelay = Math.random() * 0.5 + 's';
+    el.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2000);
+  }
+}
+
+// Init Lucide
+lucide.createIcons();
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9fe03ab5f62e9a98',t:'MTc3OTE2MzU5MC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
